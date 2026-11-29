@@ -4,34 +4,6 @@ A deterministic-first **FastAPI + React 18 Studio** built with Python 3.12+ and 
 
 ---
 
-## Architecture & Data Flow
-
-```mermaid
-flowchart TD
-    UI["4-Tab React 18 UI + Esc AbortController"] -->|"HTTP / NDJSON"| MW["FastAPI Audit Middleware + 10 Endpoints"]
-    MW -->|"validate_user_prompt"| GR["Guardrails (Regex Threat & Path Guards)"]
-
-    MW -->|"POST /api/arxiv/*"| ARX["arXiv NDJSON Stream & PyMuPDF Extractor"]
-    MW -->|"POST /api/weather"| WTH["Open-Meteo Geocoding & Forecast Client"]
-    MW -->|"POST /api/youtube/*"| YT["YouTube Caption Fetcher (transcript-api → yt-dlp)"]
-
-    YT -->|"formatted_transcript"| AGT["Stateless Goldfish STE100 Summarizer"]
-    AGT -->|"compress_tool_payload"| COMP["Offline Headroom Compressor (HEADROOM_OFFLINE=1)"]
-    AGT -->|"validate_and_render_ste100"| ART["Markdown Artifacts (GET /api/artifacts/{filename})"]
-
-    ARX --> EXT_ARX["export.arxiv.org & arxiv.org/pdf"]
-    WTH --> EXT_OM["Open-Meteo APIs"]
-    YT --> EXT_YT["YouTube / yt-dlp"]
-    AGT -->|"generate_content (Ste100Summary)"| EXT_GEM["Google GenAI API (gemini-2.5-flash)"]
-
-    MW -->|"asyncpg pool"| DB["PostgreSQL (9 Audit Tables)"]
-    GR --> DB
-    ARX --> DB
-    WTH --> DB
-    AGT --> DB
-    MW -->|"LocalJsonlSpanExporter"| TRACES["Local Logfire JSONL (LOGFIRE_SEND=False)"]
-    COMP -->|"append_token_log"| TOKLOG["Local Token Usage JSONL"]
-```
 
 ### Key Engineering Decisions
 - **Deterministic-First Execution:** Weather lookups, arXiv Atom XML streaming, PyMuPDF diagram extraction, and YouTube caption parsing run without LLM loops (`0` tokens).
