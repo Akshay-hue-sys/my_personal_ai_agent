@@ -72,6 +72,8 @@ class _FakeStore:
         self.log_security_event = AsyncMock()
         self.log_youtube_search = AsyncMock()
         self.log_gemini_tokens = AsyncMock()
+        self.get_cached_ste100 = AsyncMock(return_value=None)
+        self.upsert_ste100_cache = AsyncMock()
 
 
 @pytest.fixture

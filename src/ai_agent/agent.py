@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 import time
@@ -12,7 +13,7 @@ from typing import TYPE_CHECKING
 import logfire
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from ai_agent.config import Settings, get_settings
 from ai_agent.guardrails import SecurityViolationError, scan_text_for_threats
@@ -29,6 +30,7 @@ GOLDFISH_TIMEOUT_S = 90
 GOLDFISH_STAGE_DEADLINE_S = 180.0
 GOLDFISH_MAX_INPUT_CHARS = 16_000
 MAX_STE100_WORDS_PER_SENTENCE = 20
+STE100_PROMPT_VERSION = "v1"
 
 TIMESTAMP_RE = re.compile(r"^\[?(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\]?$")
 
@@ -139,6 +141,24 @@ def write_markdown_artifact(title: str, content_markdown: str) -> str:
     return filename
 
 
+async def _render_and_guard_ste100(
+    summary: Ste100Summary,
+    db: PostgresStore | None = None,
+    session_id: uuid.UUID | None = None,
+) -> str:
+    """Validate/render `Ste100Summary` Markdown and scan output for security violations."""
+    rendered = validate_and_render_ste100(summary)
+    threat = scan_text_for_threats(rendered)
+    if threat:
+        rule, snippet = threat
+        if db is not None:
+            await db.log_security_event(session_id, "goldfish_ste100_output", rule, snippet)
+        raise SecurityViolationError(
+            f"Generated STE100 summary blocked by output security guardrail (rule='{rule}')."
+        )
+    return rendered
+
+
 async def run_goldfish_ste100_summary(
     raw_text: str,
     video_id: str,
@@ -147,15 +167,43 @@ async def run_goldfish_ste100_summary(
     session_id: uuid.UUID | None = None,
 ) -> str:
     """
-    Stateless Goldfish worker: compresses the transcript locally with Headroom and
-    produces an ASD-STE100 summary in one `google-genai` structured-output call,
-    followed by deterministic Python validation and Markdown rendering.
+    Stateless Goldfish worker: checks the PostgreSQL STE100 cache first, otherwise
+    compresses the transcript locally with Headroom and produces an ASD-STE100 summary
+    in one `google-genai` structured-output call, followed by deterministic validation,
+    guardrail scanning, and cache persistence.
     """
     bounded_text = raw_text[:GOLDFISH_MAX_INPUT_CHARS].strip()
     if not bounded_text:
         return "No spoken content found to summarize."
 
     cfg = settings or get_settings()
+    cache_key = hashlib.sha256(
+        f"{STE100_PROMPT_VERSION}:{cfg.gemini_model}:{bounded_text}".encode()
+    ).hexdigest()
+
+    if db is not None:
+        cached_json = await db.get_cached_ste100(cache_key)
+        if cached_json is not None:
+            try:
+                cached_summary = Ste100Summary.model_validate(cached_json)
+            except ValidationError as exc:
+                logger.warning(
+                    "Invalid cached STE100 payload for key=%s; failing open to Gemini: %s",
+                    cache_key[:12],
+                    exc,
+                )
+            else:
+                rendered = await _render_and_guard_ste100(
+                    cached_summary, db=db, session_id=session_id
+                )
+                logger.info(
+                    "Goldfish STE100 cache hit (video_id=%s, prompt_version=%s, model=%s, 0 tokens)",
+                    video_id,
+                    STE100_PROMPT_VERSION,
+                    cfg.gemini_model,
+                )
+                return rendered
+
     focus_goal = f"Extract main points and [MM:SS] timestamps from YouTube video {video_id}"
     compressed = compress_tool_payload(
         raw_content=bounded_text,
@@ -193,25 +241,17 @@ async def run_goldfish_ste100_summary(
         )
     latency_ms = int((time.perf_counter() - start) * 1000)
 
-    parsed = getattr(response, "parsed", None)
-    if isinstance(parsed, Ste100Summary):
-        summary = parsed
-    elif parsed is not None:
-        summary = Ste100Summary.model_validate(parsed)
+    raw_parsed = getattr(response, "parsed", None)
+    if isinstance(raw_parsed, Ste100Summary):
+        parsed = raw_parsed
+    elif raw_parsed is not None:
+        parsed = Ste100Summary.model_validate(raw_parsed)
     elif getattr(response, "text", None):
-        summary = Ste100Summary.model_validate_json(response.text)
+        parsed = Ste100Summary.model_validate_json(response.text)
     else:
         raise RuntimeError("Gemini returned an empty structured STE100 response.")
 
-    rendered = validate_and_render_ste100(summary)
-    threat = scan_text_for_threats(rendered)
-    if threat:
-        rule, snippet = threat
-        if db is not None:
-            await db.log_security_event(session_id, "goldfish_ste100_output", rule, snippet)
-        raise SecurityViolationError(
-            f"Generated STE100 summary blocked by output security guardrail (rule='{rule}')."
-        )
+    rendered = await _render_and_guard_ste100(parsed, db=db, session_id=session_id)
 
     usage = getattr(response, "usage_metadata", None)
     in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
@@ -225,6 +265,13 @@ async def run_goldfish_ste100_summary(
     )
 
     if db is not None:
+        await db.upsert_ste100_cache(
+            cache_key=cache_key,
+            video_id=video_id,
+            prompt_version=STE100_PROMPT_VERSION,
+            model_name=cfg.gemini_model,
+            summary_dict=parsed.model_dump(),
+        )
         await db.log_gemini_tokens(
             session_id=session_id,
             source_app="egm_goldfish",

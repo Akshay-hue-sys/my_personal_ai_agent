@@ -21,6 +21,7 @@ REQUIRED_PG_TABLES = [
     "gemini_token_logs",
     "security_audit_logs",
     "system_error_logs",
+    "ste100_summary_cache",
 ]
 
 

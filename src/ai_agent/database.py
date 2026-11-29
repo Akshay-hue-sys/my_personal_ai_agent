@@ -112,12 +112,22 @@ CREATE TABLE IF NOT EXISTS system_error_logs (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS ste100_summary_cache (
+    cache_key TEXT PRIMARY KEY,
+    video_id TEXT NOT NULL,
+    prompt_version TEXT NOT NULL,
+    model_name TEXT NOT NULL,
+    summary_json JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_api_requests_created_at ON api_requests_log (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_weather_searches_created_at ON weather_searches (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_arxiv_searches_created_at ON arxiv_searches (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_youtube_searches_created_at ON youtube_searches (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_youtube_searches_video_id ON youtube_searches (video_id);
 CREATE INDEX IF NOT EXISTS idx_gemini_token_logs_created_at ON gemini_token_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ste100_cache_prompt_version ON ste100_summary_cache (prompt_version, created_at DESC);
 """
 
 
@@ -380,4 +390,53 @@ class PostgresStore:
                 stage,
                 pattern_matched,
                 snippet[:500],
+            )
+
+    async def get_cached_ste100(self, cache_key: str) -> dict[str, Any] | None:
+        """Fetch a cached `Ste100Summary` JSONB payload by `cache_key`, or return `None`."""
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT summary_json FROM ste100_summary_cache WHERE cache_key = $1;",
+                cache_key,
+            )
+        if not row:
+            return None
+        raw_summary = row["summary_json"]
+        if isinstance(raw_summary, str):
+            try:
+                decoded = json.loads(raw_summary)
+            except json.JSONDecodeError:
+                return None
+            return decoded if isinstance(decoded, dict) else None
+        return dict(raw_summary) if isinstance(raw_summary, dict) else None
+
+    async def upsert_ste100_cache(
+        self,
+        *,
+        cache_key: str,
+        video_id: str,
+        prompt_version: str,
+        model_name: str,
+        summary_dict: dict[str, Any],
+    ) -> None:
+        """Persist or refresh a validated `Ste100Summary` JSONB entry in PostgreSQL."""
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                """
+                INSERT INTO ste100_summary_cache (
+                    cache_key, video_id, prompt_version, model_name, summary_json, created_at
+                )
+                VALUES ($1, $2, $3, $4, $5::jsonb, NOW())
+                ON CONFLICT (cache_key) DO UPDATE SET
+                    video_id = EXCLUDED.video_id,
+                    prompt_version = EXCLUDED.prompt_version,
+                    model_name = EXCLUDED.model_name,
+                    summary_json = EXCLUDED.summary_json,
+                    created_at = NOW();
+                """,
+                cache_key,
+                video_id,
+                prompt_version,
+                model_name,
+                json.dumps(summary_dict),
             )
