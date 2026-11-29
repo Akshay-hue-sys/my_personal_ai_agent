@@ -1,0 +1,43 @@
+[project]
+name = "ai-agent"
+version = "0.1.0"
+description = "ai_agent Research, YouTube STE100 & Weather Studio with FastAPI, google-genai, Headroom, and Local PostgreSQL"
+readme = "README.md"
+authors = [
+    { name = "Akshay Runthala", email = "akshayrunthala33@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "asyncpg>=0.32.0",
+    "certifi>=2026.10.23",
+    "fastapi[standard]>=0.164.0",
+    "google-genai>=2.34.0",
+    "headroom-ai>=0.44.0",
+    "httpx>=0.28.1",
+    "logfire[asyncpg,fastapi,httpx]>=5.6.0",
+    "pydantic-settings>=2.16.3",
+    "pymupdf>=2.1",
+    "python-dotenv>=1.2.4",
+    "uvicorn>=0.54.0",
+    "youtube-transcript-api>=1.2.5",
+    "yt-dlp>=2026.10.26",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["_archive_backup", ".venv", ".agents"]
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.13.0"]
+build-backend = "uv_build"

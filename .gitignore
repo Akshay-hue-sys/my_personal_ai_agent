@@ -1,0 +1,29 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv/
+
+# Secrets & databases
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+credentials.json
+*.db
+*.sqlite*
+
+# Runtime outputs, caches, OS metadata & backups
+logs/
+arxiv_papers/
+artifacts/
+.DS_Store
+.agents/.DS_Store
+_archive_backup/

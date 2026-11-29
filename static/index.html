@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ai_agent • Research, YouTube &amp; Weather Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <!-- React 18 Production + Babel Standalone (Zero build step required) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* --- Design Tokens: Editorial Daylight Paper & Teal Ink (Default) --- */
+        :root,
+        [data-theme="light"] {
+            --bg-canvas: #f5f3ef;
+            --bg-surface: #ffffff;
+            --bg-elevated: #edeae3;
+            --bg-inset: #faf9f6;
+            --border-subtle: rgba(24, 24, 27, 0.10);
+            --border-strong: rgba(24, 24, 27, 0.22);
+            --text-primary: #18181b;
+            --text-secondary: #3f3f46;
+            --text-muted: #64646e;
+            --accent-primary: #0f766e;
+            --accent-primary-hover: #115e59;
+            --accent-primary-soft: rgba(15, 118, 110, 0.10);
+            --accent-amber: #b45309;
+            --accent-amber-soft: rgba(180, 83, 9, 0.10);
+            --accent-emerald: #059669;
+            --accent-emerald-soft: rgba(5, 150, 105, 0.11);
+            --accent-crimson: #dc2626;
+            --accent-crimson-hover: #b91c1c;
+            --accent-crimson-soft: rgba(220, 38, 38, 0.11);
+            --shadow-card: 0 4px 20px rgba(24, 24, 27, 0.05), 0 1px 3px rgba(24, 24, 27, 0.06);
+            --shadow-float: 0 14px 34px rgba(24, 24, 27, 0.18);
+            --topbar-bg: rgba(245, 243, 239, 0.88);
+            --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+            --radius-lg: 16px;
+            --radius-md: 11px;
+            --radius-sm: 7px;
+        }
+
+        /* --- Optional Midnight Ink Theme --- */
+        [data-theme="dark"] {
+            --bg-canvas: #111114;
+            --bg-surface: #18181c;
+            --bg-elevated: #232329;
+            --bg-inset: #0d0d10;
+            --border-subtle: rgba(244, 244, 245, 0.10);
+            --border-strong: rgba(244, 244, 245, 0.22);
+            --text-primary: #f4f4f5;
+            --text-secondary: #d4d4d8;
+            --text-muted: #a1a1aa;
+            --accent-primary: #2dd4bf;
+            --accent-primary-hover: #14b8a6;
+            --accent-primary-soft: rgba(45, 212, 191, 0.14);
+            --accent-amber: #fbbf24;
+            --accent-amber-soft: rgba(251, 191, 36, 0.14);
+            --accent-emerald: #34d399;
+            --accent-emerald-soft: rgba(52, 211, 153, 0.14);
+            --accent-crimson: #ef4444;
+            --accent-crimson-hover: #dc2626;
+            --accent-crimson-soft: rgba(239, 68, 68, 0.16);
+            --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+            --shadow-float: 0 16px 38px rgba(0, 0, 0, 0.55);
+            --topbar-bg: rgba(17, 17, 20, 0.86);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-canvas);
+            background-image:
+                radial-gradient(circle at 8% 0%, var(--accent-primary-soft), transparent 34%),
+                radial-gradient(circle at 92% 2%, var(--accent-amber-soft), transparent 30%);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.55;
+            min-height: 100vh;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        a:focus-visible {
+            outline: 2px solid var(--accent-primary);
+            outline-offset: 2px;
+        }
+
+        /* --- Top Navigation Header --- */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            backdrop-filter: blur(14px);
+            background: var(--topbar-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--accent-primary);
+            color: #ffffff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.86rem;
+            letter-spacing: -0.02em;
+            box-shadow: 0 4px 12px var(--accent-primary-soft);
+        }
+
+        [data-theme="dark"] .brand-mark {
+            color: #091e1c;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.25;
+        }
+
+        .brand-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            font-family: var(--font-mono);
+        }
+
+        .pill-online {
+            background: var(--accent-emerald-soft);
+            color: var(--accent-emerald);
+            border: 1px solid rgba(5, 150, 105, 0.28);
+        }
+
+        .pill-timer {
+            background: var(--accent-amber-soft);
+            color: var(--accent-amber);
+            border: 1px solid rgba(180, 83, 9, 0.3);
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(1.35);
+            }
+        }
+
+        .dot-pulse {
+            animation: pulseDot 1s infinite ease-in-out;
+        }
+
+        /* --- Global & Inline Stop (Esc) Buttons --- */
+        .btn-stop {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 15px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-sans);
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-muted);
+            transition: all 0.16s ease;
+        }
+
+        .btn-stop:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-stop:not(:disabled),
+        .btn-stop-active {
+            background: var(--accent-crimson);
+            border-color: var(--accent-crimson);
+            color: #ffffff;
+            box-shadow: 0 4px 14px var(--accent-crimson-soft);
+        }
+
+        .btn-stop:hover:not(:disabled),
+        .btn-stop-active:hover {
+            background: var(--accent-crimson-hover);
+            border-color: var(--accent-crimson-hover);
+            color: #ffffff;
+        }
+
+        .kbd-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.22);
+            color: inherit;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+
+        kbd.inline-kbd {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* --- Floating Bottom-Right Stop Dock --- */
+        .floating-stop-dock {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px 10px 16px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 2px solid var(--accent-crimson);
+            box-shadow: var(--shadow-float);
+        }
+
+        .floating-stop-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* --- Layout Shell & Navigation Tabs --- */
+        .shell {
+            max-width: 1160px;
+            margin: 28px auto 84px;
+            padding: 0 22px;
+            display: grid;
+            gap: 22px;
+        }
+
+        .nav-bar {
+            display: flex;
+            gap: 6px;
+            padding: 6px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            flex: 1;
+            min-width: max-content;
+            padding: 10px 16px;
+            border: none;
+            border-radius: var(--radius-md);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: rgba(128, 128, 128, 0.08);
+        }
+
+        .nav-tab.active {
+            background: var(--bg-surface);
+            color: var(--accent-primary);
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        /* --- Main Workspace Cards --- */
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 26px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            line-height: 1.3;
+        }
+
+        .card-desc {
+            margin: 4px 0 0;
+            font-size: 0.87rem;
+            color: var(--text-muted);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .text-input {
+            flex: 1;
+            min-width: 260px;
+            background: var(--bg-inset);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 11px 14px;
+            font-size: 0.94rem;
+            font-family: inherit;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-primary-soft);
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: #ffffff;
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 11px 18px;
+            font-family: var(--font-sans);
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        [data-theme="dark"] .btn-primary {
+            color: #06211e;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-primary-hover);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.52;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 10px 16px;
+            font-family: var(--font-sans);
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: var(--accent-primary);
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+        }
+
+        .status-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 11px 15px;
+            border-radius: var(--radius-md);
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 18px;
+        }
+
+        /* --- Paper Cards --- */
+        .papers-list {
+            display: grid;
+            gap: 14px;
+            margin-top: 8px;
+        }
+
+        .paper-item {
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid var(--accent-primary);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            transition: border-color 0.15s ease;
+        }
+
+        .paper-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+
+        .paper-id-tag {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: var(--radius-sm);
+            background: var(--accent-amber-soft);
+            color: var(--accent-amber);
+            border: 1px solid rgba(180, 83, 9, 0.25);
+            text-decoration: none;
+        }
+
+        .paper-title {
+            margin: 4px 0 6px;
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+
+        .paper-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .paper-abstract {
+            margin: 0;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* --- Output Panes & Copy Buttons --- */
+        .pane-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .pane-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-copy {
+            padding: 5px 12px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-sans);
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            cursor: pointer;
+        }
+
+        .btn-copy:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-copy.copied {
+            background: var(--accent-emerald-soft);
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+
+        pre.code-pane {
+            margin: 0;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 440px;
+            overflow-y: auto;
+        }
+
+        /* --- Logs & KPI Dashboard --- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-box {
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 15px 16px;
+        }
+
+        .kpi-label {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .kpi-value {
+            font-size: 1.48rem;
+            font-weight: 800;
+            margin: 4px 0 2px;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+
+        .kpi-sub {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .sub-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-pill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-family: var(--font-sans);
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-inset);
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .filter-pill.active {
+            background: var(--accent-primary-soft);
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            font-weight: 700;
+        }
+
+        .log-section {
+            margin-bottom: 20px;
+        }
+
+        .log-section h3 {
+            margin: 0 0 8px;
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .log-table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background: var(--bg-inset);
+        }
+
+        table.log-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.83rem;
+            text-align: left;
+        }
+
+        table.log-table th {
+            padding: 10px 12px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-elevated);
+        }
+
+        table.log-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            vertical-align: top;
+        }
+
+        table.log-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-success {
+            background: var(--accent-emerald-soft);
+            color: var(--accent-emerald);
+        }
+
+        .status-cancelled {
+            background: var(--accent-amber-soft);
+            color: var(--accent-amber);
+        }
+
+        .status-failed {
+            background: var(--accent-crimson-soft);
+            color: var(--accent-crimson);
+        }
+
+        .empty-note {
+            padding: 15px 16px;
+            background: var(--bg-inset);
+            border: 1px dashed var(--border-strong);
+            border-radius: var(--radius-md);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        // --- Adjustable UI Constants ---
+        const DEFAULT_THEME = "light"; // "light" (Daylight Paper) or "dark" (Midnight Ink)
+        const COPY_FEEDBACK_MS = 2000;
+        const TIMER_TICK_MS = 100;
+
+        function isCompletePaper(paper) {
+            return Boolean(
+                paper &&
+                typeof paper.arxiv_id === "string" &&
+                paper.arxiv_id.trim().length >= 3 &&
+                typeof paper.title === "string" &&
+                paper.title.trim().length > 0 &&
+                typeof paper.abstract === "string" &&
+                paper.abstract.trim().length > 0 &&
+                Array.isArray(paper.authors)
+            );
+        }
+
+        async function copyToClipboard(text) {
+            if (!text) return false;
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (_) { }
+            }
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try {
+                ok = document.execCommand("copy");
+            } finally {
+                document.body.removeChild(ta);
+            }
+            return ok;
+        }
+
+        function CopyButton({ text, label = "Copy", ariaLabel }) {
+            const [copied, setCopied] = useState(false);
+
+            const handleCopy = async () => {
+                if (!text) return;
+                const ok = await copyToClipboard(text);
+                if (ok) {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
+                }
+            };
+
+            return (
+                <button
+                    type="button"
+                    className={`btn-copy ${copied ? "copied" : ""}`}
+                    disabled={!text}
+                    aria-label={ariaLabel || label}
+                    onClick={handleCopy}
+                >
+                    {copied ? "Copied!" : label}
+                </button>
+            );
+        }
+
+        function InlineStopButton({ isRunning, onStop }) {
+            if (!isRunning) return null;
+            return (
+                <button
+                    type="button"
+                    className="btn-stop btn-stop-active"
+                    aria-label="Stop running task (Escape)"
+                    onClick={() => onStop("Stopped via inline Stop button.")}
+                >
+                    Stop <span className="kbd-badge">Esc</span>
+                </button>
+            );
+        }
+
+        function StatusBadge({ status }) {
+            const s = (status || "success").toLowerCase();
+            const cls =
+                s === "success" ? "status-success" : s === "cancelled" ? "status-cancelled" : "status-failed";
+            return <span className={`status-tag ${cls}`}>{s}</span>;
+        }
+
+        function PaperCard({ paper }) {
+            return (
+                <article className="paper-item">
+                    <div className="paper-top">
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <a
+                                className="paper-id-tag"
+                                href={paper.pdf_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Open arXiv PDF"
+                            >
+                                #{paper.index} • arXiv:{paper.arxiv_id}
+                            </a>
+                            <span style={{ fontSize: "0.78rem", color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
+                                {paper.published}
+                            </span>
+                        </div>
+                        <CopyButton text={paper.arxiv_id} label="Copy ID" ariaLabel={`Copy arXiv ID ${paper.arxiv_id}`} />
+                    </div>
+                    <h3 className="paper-title">{paper.title}</h3>
+                    <div className="paper-meta">
+                        {paper.authors.slice(0, 4).join(", ")}
+                        {paper.authors.length > 4 ? ` +${paper.authors.length - 4} more` : ""}
+                    </div>
+                    <p className="paper-abstract">
+                        {paper.abstract.length > 340 ? `${paper.abstract.slice(0, 340)}...` : paper.abstract}
+                    </p>
+                </article>
+            );
+        }
+
+        function LogsDashboardView({ dashboard }) {
+            const [logFilter, setLogFilter] = useState("all");
+            const [showRawJson, setShowRawJson] = useState(false);
+
+            if (!dashboard) {
+                return (
+                    <div className="empty-note">
+                        Loading human-readable logs from PostgreSQL and local Logfire...
+                    </div>
+                );
+            }
+
+            const { counts, headroom, gemini_tokens, youtube, arxiv, weather, coding_agent, errors, clean_traces } = dashboard;
+
+            return (
+                <div>
+                    <div className="kpi-grid">
+                        <div className="kpi-box">
+                            <div className="kpi-label">Headroom Saved</div>
+                            <div className="kpi-value" style={{ color: "var(--accent-emerald)" }}>
+                                {headroom.tokens_saved.toLocaleString()}
+                            </div>
+                            <div className="kpi-sub">
+                                {headroom.saved_percent}% saved across {headroom.compression_runs} runs
+                            </div>
+                        </div>
+
+                        <div className="kpi-box">
+                            <div className="kpi-label">Gemini Tokens Used</div>
+                            <div className="kpi-value" style={{ color: "var(--accent-primary)" }}>
+                                {gemini_tokens.total_tokens.toLocaleString()}
+                            </div>
+                            <div className="kpi-sub">
+                                {gemini_tokens.total_calls} LLM calls ({gemini_tokens.total_input_tokens.toLocaleString()} in)
+                            </div>
+                        </div>
+
+                        <div className="kpi-box">
+                            <div className="kpi-label">YouTube Reads</div>
+                            <div className="kpi-value">{counts.youtube_searches || 0}</div>
+                            <div className="kpi-sub">0 LLM tokens per transcript</div>
+                        </div>
+
+                        <div className="kpi-box">
+                            <div className="kpi-label">arXiv Searches</div>
+                            <div className="kpi-value">{counts.arxiv_searches || 0}</div>
+                            <div className="kpi-sub">{counts.api_requests_log || 0} total API calls</div>
+                        </div>
+
+                        <div className="kpi-box">
+                            <div className="kpi-label">Weather &amp; CLI</div>
+                            <div className="kpi-value">
+                                {(counts.weather_searches || 0) + (counts.coding_agent_logs || 0)}
+                            </div>
+                            <div className="kpi-sub">
+                                {counts.weather_searches || 0} weather • {counts.coding_agent_logs || 0} CLI Q&amp;As
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "16px" }}>
+                        <div className="sub-tabs">
+                            {[
+                                { id: "all", label: "All Activity" },
+                                { id: "youtube", label: `YouTube (${youtube.length})` },
+                                { id: "arxiv", label: `arXiv (${arxiv.length})` },
+                                { id: "tokens", label: `Gemini Tokens (${gemini_tokens.recent.length})` },
+                                { id: "weather_cli", label: `Weather & CLI (${weather.length + coding_agent.length})` },
+                                { id: "traces", label: `Clean App Events (${clean_traces.length})` },
+                            ].map((pill) => (
+                                <button
+                                    key={pill.id}
+                                    type="button"
+                                    className={`filter-pill ${logFilter === pill.id ? "active" : ""}`}
+                                    onClick={() => setLogFilter(pill.id)}
+                                >
+                                    {pill.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ padding: "6px 12px", fontSize: "0.8rem" }}
+                            onClick={() => setShowRawJson((v) => !v)}
+                        >
+                            {showRawJson ? "Hide Raw JSON" : "Show Raw JSON"}
+                        </button>
+                    </div>
+
+                    {showRawJson && (
+                        <div style={{ marginBottom: "18px" }}>
+                            <pre className="code-pane">{JSON.stringify(dashboard, null, 2)}</pre>
+                        </div>
+                    )}
+
+                    {(logFilter === "all" || logFilter === "youtube") && (
+                        <div className="log-section">
+                            <h3>YouTube Transcript &amp; STE100 History</h3>
+                            {youtube.length === 0 ? (
+                                <div className="empty-note">No YouTube videos fetched yet.</div>
+                            ) : (
+                                <div className="log-table-wrap">
+                                    <table className="log-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Time</th>
+                                                <th>Video ID</th>
+                                                <th>Extractor</th>
+                                                <th>Language</th>
+                                                <th>Segments</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {youtube.map((row, idx) => (
+                                                <tr key={`yt-${idx}`}>
+                                                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>{row.time}</td>
+                                                    <td>
+                                                        <a href={row.video_url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)", fontFamily: "var(--font-mono)", fontWeight: 600 }}>
+                                                            {row.video_id}
+                                                        </a>
+                                                    </td>
+                                                    <td>{row.backend}</td>
+                                                    <td>{row.language}</td>
+                                                    <td>{row.segments}</td>
+                                                    <td>
+                                                        <StatusBadge status={row.status} />
+                                                        {row.error && <div style={{ color: "var(--accent-crimson)", fontSize: "0.76rem", marginTop: "4px" }}>{row.error}</div>}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {(logFilter === "all" || logFilter === "arxiv") && (
+                        <div className="log-section">
+                            <h3>arXiv Search History</h3>
+                            {arxiv.length === 0 ? (
+                                <div className="empty-note">No arXiv searches recorded yet.</div>
+                            ) : (
+                                <div className="log-table-wrap">
+                                    <table className="log-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Time</th>
+                                                <th>Topic Searched</th>
+                                                <th>Complete Papers</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {arxiv.map((row, idx) => (
+                                                <tr key={`arx-${idx}`}>
+                                                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>{row.time}</td>
+                                                    <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{row.topic}</td>
+                                                    <td style={{ fontFamily: "var(--font-mono)" }}>{row.papers_found}</td>
+                                                    <td>
+                                                        <StatusBadge status={row.status} />
+                                                        {row.error && <div style={{ color: "var(--text-muted)", fontSize: "0.76rem", marginTop: "4px" }}>{row.error}</div>}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {(logFilter === "all" || logFilter === "tokens") && (
+                        <div className="log-section">
+                            <h3>Gemini Token Spend per API Call</h3>
+                            {gemini_tokens.recent.length === 0 ? (
+                                <div className="empty-note">0 Gemini API calls recorded yet.</div>
+                            ) : (
+                                <div className="log-table-wrap">
+                                    <table className="log-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Time</th>
+                                                <th>Source</th>
+                                                <th>Model</th>
+                                                <th>Input</th>
+                                                <th>Output</th>
+                                                <th>Total</th>
+                                                <th>Prompt</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {gemini_tokens.recent.map((row, idx) => (
+                                                <tr key={`tok-${idx}`}>
+                                                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>{row.time}</td>
+                                                    <td>{row.source}</td>
+                                                    <td style={{ fontFamily: "var(--font-mono)", color: "var(--accent-primary)", fontWeight: 600 }}>{row.model}</td>
+                                                    <td style={{ fontFamily: "var(--font-mono)" }}>{row.input_tokens.toLocaleString()}</td>
+                                                    <td style={{ fontFamily: "var(--font-mono)" }}>{row.output_tokens.toLocaleString()}</td>
+                                                    <td style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{row.total_tokens.toLocaleString()}</td>
+                                                    <td>{row.prompt}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {(logFilter === "all" || logFilter === "weather_cli") && (
+                        <div className="log-section">
+                            <h3>Live Weather &amp; Coding Agent CLI History</h3>
+                            {weather.length === 0 && coding_agent.length === 0 ? (
+                                <div className="empty-note">No weather lookups or coding_agent.py Q&amp;As recorded yet.</div>
+                            ) : (
+                                <div className="log-table-wrap">
+                                    <table className="log-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Time</th>
+                                                <th>Type</th>
+                                                <th>Details</th>
+                                                <th>Result / Tokens</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {weather.map((w, idx) => (
+                                                <tr key={`w-${idx}`}>
+                                                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>{w.time}</td>
+                                                    <td>Weather</td>
+                                                    <td>{w.location}</td>
+                                                    <td>{w.temp_c !== null ? `${w.temp_c}°C • ${w.summary}` : "—"}</td>
+                                                    <td><StatusBadge status={w.status} /></td>
+                                                </tr>
+                                            ))}
+                                            {coding_agent.map((c, idx) => (
+                                                <tr key={`cli-${idx}`}>
+                                                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>{c.time}</td>
+                                                    <td>Coding Agent</td>
+                                                    <td>{c.question}</td>
+                                                    <td style={{ fontFamily: "var(--font-mono)" }}>{c.model} • {c.total_tokens.toLocaleString()} tokens</td>
+                                                    <td><StatusBadge status={c.status} /></td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {(logFilter === "all" || logFilter === "traces") && (
+                        <div className="log-section">
+                            <h3>Recent Application Events &amp; Errors</h3>
+                            {errors.length > 0 && (
+                                <div className="log-table-wrap" style={{ marginBottom: "12px", borderColor: "var(--accent-crimson)" }}>
+                                    <table className="log-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Error Time</th>
+                                                <th>Component</th>
+                                                <th>Error Message</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {errors.map((e, idx) => (
+                                                <tr key={`err-${idx}`}>
+                                                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>{e.time}</td>
+                                                    <td style={{ color: "var(--accent-crimson)", fontWeight: 700 }}>{e.component}</td>
+                                                    <td>{e.type}: {e.message}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+
+                            {clean_traces.length === 0 ? (
+                                <div className="empty-note">No high-level app traces recorded yet.</div>
+                            ) : (
+                                <div className="log-table-wrap">
+                                    <table className="log-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Time</th>
+                                                <th>Action</th>
+                                                <th>Duration</th>
+                                                <th>Target / Detail</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {clean_traces.map((tr, idx) => (
+                                                <tr key={`tr-${idx}`}>
+                                                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>{tr.time}</td>
+                                                    <td style={{ fontFamily: "var(--font-mono)", color: "var(--accent-primary)", fontWeight: 600 }}>{tr.event}</td>
+                                                    <td style={{ fontFamily: "var(--font-mono)" }}>{tr.duration_ms} ms</td>
+                                                    <td>{tr.detail || "—"}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function App() {
+            const [theme, setTheme] = useState(DEFAULT_THEME);
+            const [activeTab, setActiveTab] = useState("arxiv");
+
+            // Global Esc-Only Cancellation State
+            const abortControllerRef = useRef(null);
+            const [activeTask, setActiveTask] = useState("");
+            const [elapsedSec, setElapsedSec] = useState(0);
+
+            // arXiv Unlimited Streaming State
+            const [arxivTopic, setArxivTopic] = useState("");
+            const [arxivPapers, setArxivPapers] = useState([]);
+            const [arxivStatus, setArxivStatus] = useState("Enter any topic to stream complete papers continuously until you press Esc.");
+
+            // YouTube + STE100 State
+            const [ytUrl, setYtUrl] = useState("");
+            const [ytTranscript, setYtTranscript] = useState("");
+            const [ytSummary, setYtSummary] = useState("");
+            const [ytArtifact, setYtArtifact] = useState(null);
+            const [ytStatus, setYtStatus] = useState("Paste any YouTube URL to fetch its transcript.");
+
+            // Weather State
+            const [city, setCity] = useState("");
+            const [weatherOutput, setWeatherOutput] = useState("Weather metrics will appear here...");
+
+            // Human-Readable Logs Dashboard State
+            const [dashboardData, setDashboardData] = useState(null);
+
+            const isBusy = Boolean(activeTask);
+
+            useEffect(() => {
+                document.documentElement.setAttribute("data-theme", theme);
+            }, [theme]);
+
+            const beginCancellableTask = useCallback((label) => {
+                if (abortControllerRef.current) {
+                    return null;
+                }
+                const controller = new AbortController();
+                abortControllerRef.current = controller;
+                setActiveTask(label);
+                setElapsedSec(0);
+                return controller.signal;
+            }, []);
+
+            const endCancellableTask = useCallback((signal) => {
+                if (!signal || (abortControllerRef.current && abortControllerRef.current.signal !== signal)) {
+                    return;
+                }
+                abortControllerRef.current = null;
+                setActiveTask("");
+                setElapsedSec(0);
+            }, []);
+
+            const interruptCurrentTask = useCallback((reason = "Stopped by user (Esc).") => {
+                if (!abortControllerRef.current) return;
+                const ctrl = abortControllerRef.current;
+                abortControllerRef.current = null;
+                setActiveTask("");
+                setElapsedSec(0);
+                ctrl.abort(reason);
+            }, []);
+
+            useEffect(() => {
+                if (!activeTask) return;
+                const started = performance.now();
+                const id = setInterval(() => {
+                    setElapsedSec(((performance.now() - started) / 1000).toFixed(1));
+                }, TIMER_TICK_MS);
+                return () => clearInterval(id);
+            }, [activeTask]);
+
+            useEffect(() => {
+                const onKeyDown = (e) => {
+                    if (e.key === "Escape" && abortControllerRef.current) {
+                        e.preventDefault();
+                        interruptCurrentTask("Interrupted by user via Esc key.");
+                    }
+                };
+                window.addEventListener("keydown", onKeyDown);
+                return () => window.removeEventListener("keydown", onKeyDown);
+            }, [interruptCurrentTask]);
+
+            const handleLoadLogs = useCallback(async () => {
+                const signal = beginCancellableTask("Load Logs");
+                if (!signal) return;
+                try {
+                    const res = await fetch("/api/logs/dashboard?limit=12", { signal });
+                    const data = await res.json();
+                    if (res.ok) {
+                        setDashboardData(data);
+                    }
+                } catch (_) {
+                } finally {
+                    endCancellableTask(signal);
+                }
+            }, [beginCancellableTask, endCancellableTask]);
+
+            useEffect(() => {
+                if (activeTab === "logs") {
+                    handleLoadLogs();
+                }
+            }, [activeTab, handleLoadLogs]);
+
+            const handleExportArxivMarkdown = () => {
+                if (!arxivPapers.length) return;
+                const lines = [
+                    `# arXiv Paper Stream: ${arxivTopic || "Research Results"}`,
+                    "",
+                    ...arxivPapers.map(
+                        (p) =>
+                            `## ${p.index}. [${p.arxiv_id}] ${p.title}\n- **Published:** ${p.published}\n- **Authors:** ${p.authors.join(", ")}\n- **PDF:** ${p.pdf_url}\n\n${p.abstract}\n`
+                    ),
+                ];
+                const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `arxiv_${(arxivTopic || "papers").replace(/[^a-z0-9]+/gi, "_").toLowerCase()}.md`;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            const handleSearchArxiv = async (e) => {
+                if (e) e.preventDefault();
+                const query = arxivTopic.trim();
+                if (!query) return;
+
+                const signal = beginCancellableTask("arXiv Stream");
+                if (!signal) return;
+
+                setArxivPapers([]);
+                setArxivStatus(`Streaming papers for "${query}"... Press Esc anytime to stop cleanly.`);
+
+                let completeCount = 0;
+                let totalFound = null;
+
+                try {
+                    const res = await fetch("/api/arxiv/search/stream", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ topic: query, max_results: null }),
+                        signal,
+                    });
+                    if (!res.ok) {
+                        const errBody = await res.json().catch(() => ({}));
+                        throw new Error(errBody.detail || "arXiv stream failed");
+                    }
+
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder();
+                    let lineBuffer = "";
+
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+
+                        lineBuffer += decoder.decode(value, { stream: true });
+                        const lines = lineBuffer.split("\n");
+                        lineBuffer = lines.pop() || "";
+
+                        for (const line of lines) {
+                            if (!line.trim()) continue;
+                            const event = JSON.parse(line);
+                            if (event.type === "meta") {
+                                totalFound = event.total_available;
+                                setArxivStatus(`Found ${totalFound.toLocaleString()} matching papers on arXiv. Streaming until you press Esc...`);
+                            } else if (event.type === "paper" && isCompletePaper(event.paper)) {
+                                completeCount += 1;
+                                const validatedPaper = event.paper;
+                                setArxivPapers((prev) => [...prev, validatedPaper]);
+                                setArxivStatus(
+                                    `Loaded ${completeCount}${totalFound ? ` of ${totalFound.toLocaleString()}` : ""} complete papers... (Press Esc to stop)`
+                                );
+                            } else if (event.type === "done") {
+                                setArxivStatus(`Completed: Retrieved all ${event.count} complete papers.`);
+                            } else if (event.type === "error") {
+                                throw new Error(event.detail || "Stream error");
+                            }
+                        }
+                    }
+                } catch (err) {
+                    if (err.name === "AbortError" || signal.aborted) {
+                        setArxivStatus(`Stopped via Esc: Loaded ${completeCount} complete papers (zero partial entries).`);
+                    } else {
+                        setArxivStatus(`Error: ${err.message}`);
+                    }
+                } finally {
+                    endCancellableTask(signal);
+                }
+            };
+
+            const handleFetchYouTube = async () => {
+                const url = ytUrl.trim();
+                if (!url) return;
+                const signal = beginCancellableTask("YouTube Transcript");
+                if (!signal) return;
+
+                setYtTranscript("");
+                setYtStatus("Fetching full transcript from YouTube... (Press Esc to stop)");
+                try {
+                    const res = await fetch("/api/youtube/transcript", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ url, prefer_english: true }),
+                        signal,
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || "Transcript fetch failed");
+                    setYtTranscript(data.formatted_transcript || "");
+                    setYtStatus(
+                        `Loaded video ${data.video_id} via ${data.source_backend} (${data.language}, ${data.segment_count} segments).`
+                    );
+                } catch (err) {
+                    if (err.name === "AbortError" || signal.aborted) {
+                        setYtStatus("Stopped via Esc.");
+                    } else {
+                        setYtStatus(`Error: ${err.message}`);
+                    }
+                } finally {
+                    endCancellableTask(signal);
+                }
+            };
+
+            const handleExplainYouTube = async () => {
+                const url = ytUrl.trim();
+                if (!url) return;
+                const signal = beginCancellableTask("STE100 Summary");
+                if (!signal) return;
+
+                setYtArtifact(null);
+                setYtSummary("Summarizing transcript and applying ASD-STE100 rules...");
+                setYtStatus("Running STE100 summary... (Press Esc to stop)");
+
+                try {
+                    const res = await fetch("/api/youtube/ste100", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ url, prefer_english: true }),
+                        signal,
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || "STE100 summary failed");
+
+                    if (data.formatted_transcript) {
+                        setYtTranscript(data.formatted_transcript);
+                    }
+                    setYtSummary(data.ste100_summary || "");
+                    if (data.artifact_filename && data.artifact_url) {
+                        setYtArtifact({ filename: data.artifact_filename, url: data.artifact_url });
+                    }
+                    setYtStatus(`Completed STE100 summary in ${(data.latency_ms / 1000).toFixed(1)}s.`);
+                } catch (err) {
+                    if (err.name === "AbortError" || signal.aborted) {
+                        setYtSummary("[Stopped via Esc]");
+                        setYtStatus("Stopped via Esc.");
+                    } else {
+                        setYtSummary(`Error: ${err.message}`);
+                        setYtStatus(`Error: ${err.message}`);
+                    }
+                } finally {
+                    endCancellableTask(signal);
+                }
+            };
+
+            const handleCheckWeather = async (e) => {
+                if (e) e.preventDefault();
+                const targetCity = city.trim();
+                if (!targetCity) return;
+                const signal = beginCancellableTask("Weather Lookup");
+                if (!signal) return;
+
+                setWeatherOutput("Fetching live weather...");
+                try {
+                    const res = await fetch("/api/weather", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ city: targetCity }),
+                        signal,
+                    });
+                    const data = await res.json();
+                    setWeatherOutput(res.ok ? data.answer : data.detail || "Weather error");
+                } catch (err) {
+                    setWeatherOutput(err.name === "AbortError" || signal.aborted ? "[Stopped via Esc]" : `Error: ${err.message}`);
+                } finally {
+                    endCancellableTask(signal);
+                }
+            };
+
+            return (
+                <div>
+                    <header className="topbar">
+                        <div className="brand">
+                            <div className="brand-mark">AI</div>
+                            <div>
+                                <h1 className="brand-title">ai_agent Research Studio</h1>
+                                <div className="brand-sub">google-genai • Local PostgreSQL • Headroom Offline</div>
+                            </div>
+                        </div>
+
+                        <div className="header-actions">
+                            {isBusy && (
+                                <span className="pill pill-timer" aria-live="polite">
+                                    <span className="dot dot-pulse" />
+                                    {activeTask}: {elapsedSec}s
+                                </span>
+                            )}
+
+                            <button
+                                type="button"
+                                className="btn-stop"
+                                disabled={!isBusy}
+                                aria-label="Stop running process (Escape)"
+                                onClick={() => interruptCurrentTask("Stopped by user via Topbar Stop button.")}
+                            >
+                                Stop Task <span className="kbd-badge">Esc</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ padding: "6px 12px", fontSize: "0.8rem" }}
+                                aria-label="Switch color theme"
+                                onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+                            >
+                                {theme === "light" ? "Midnight Theme" : "Daylight Theme"}
+                            </button>
+                        </div>
+                    </header>
+
+                    <main className="shell">
+                        <nav className="nav-bar" aria-label="Studio Sections">
+                            {[
+                                { id: "arxiv", label: "arXiv Unlimited Stream" },
+                                { id: "youtube", label: "YouTube + STE100" },
+                                { id: "weather", label: "Live Weather" },
+                                { id: "logs", label: "Logs & Tokens" },
+                            ].map((t) => (
+                                <button
+                                    key={t.id}
+                                    type="button"
+                                    className={`nav-tab ${activeTab === t.id ? "active" : ""}`}
+                                    onClick={() => setActiveTab(t.id)}
+                                >
+                                    {t.label}
+                                </button>
+                            ))}
+                        </nav>
+
+                        {activeTab === "arxiv" && (
+                            <section className="card">
+                                <div className="card-header">
+                                    <div>
+                                        <h2 className="card-title">arXiv Unlimited Paper Stream</h2>
+                                        <p className="card-desc">
+                                            Retrieves complete papers continuously until all matches finish or you press <kbd className="inline-kbd">Esc</kbd>.
+                                        </p>
+                                    </div>
+                                    {arxivPapers.length > 0 && (
+                                        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                                            <span className="pill pill-online">{arxivPapers.length} Complete Papers</span>
+                                            <button type="button" className="btn-secondary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={handleExportArxivMarkdown}>
+                                                Export .md
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <form className="input-group" onSubmit={handleSearchArxiv}>
+                                    <input
+                                        className="text-input"
+                                        type="text"
+                                        value={arxivTopic}
+                                        onChange={(e) => setArxivTopic(e.target.value)}
+                                        placeholder="Enter any topic (e.g., attention, transformers, Pydantic AI)..."
+                                    />
+                                    <button className="btn-primary" type="submit" disabled={isBusy}>
+                                        Stream Papers
+                                    </button>
+                                    <InlineStopButton isRunning={activeTask === "arXiv Stream"} onStop={interruptCurrentTask} />
+                                </form>
+
+                                <div className="status-strip">
+                                    <span>{arxivStatus}</span>
+                                    <span>Press <kbd className="inline-kbd">Esc</kbd> anytime to stop cleanly</span>
+                                </div>
+
+                                <div className="papers-list">
+                                    {arxivPapers.map((paper) => (
+                                        <PaperCard key={`${paper.index}-${paper.arxiv_id}`} paper={paper} />
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+
+                        {activeTab === "youtube" && (
+                            <section className="card">
+                                <div className="card-header">
+                                    <div>
+                                        <h2 className="card-title">YouTube Transcript &amp; ASD-STE100 Summary</h2>
+                                        <p className="card-desc">
+                                            Fetch full timestamped transcripts with 0 LLM tokens, then rewrite in plain STE100 English.
+                                        </p>
+                                    </div>
+                                    {ytArtifact && (
+                                        <a
+                                            href={ytArtifact.url}
+                                            download={ytArtifact.filename}
+                                            className="btn-secondary"
+                                            style={{ padding: "7px 13px", fontSize: "0.82rem", borderColor: "var(--accent-primary)", color: "var(--accent-primary)" }}
+                                        >
+                                            Download .md
+                                        </a>
+                                    )}
+                                </div>
+
+                                <div className="input-group">
+                                    <input
+                                        className="text-input"
+                                        type="text"
+                                        value={ytUrl}
+                                        onChange={(e) => setYtUrl(e.target.value)}
+                                        placeholder="Paste YouTube URL (e.g., https://www.youtube.com/watch?v=......)"
+                                    />
+                                    <button className="btn-primary" type="button" disabled={isBusy} onClick={handleFetchYouTube}>
+                                        Get Full Transcript
+                                    </button>
+                                    <button className="btn-secondary" type="button" disabled={isBusy} onClick={handleExplainYouTube}>
+                                        Explain in Simple Words (STE100)
+                                    </button>
+                                    <InlineStopButton
+                                        isRunning={activeTask === "YouTube Transcript" || activeTask === "STE100 Summary"}
+                                        onStop={interruptCurrentTask}
+                                    />
+                                </div>
+
+                                <div className="status-strip">
+                                    <span>{ytStatus}</span>
+                                    <span>Press <kbd className="inline-kbd">Esc</kbd> to cancel</span>
+                                </div>
+
+                                <div style={{ display: "grid", gap: "18px" }}>
+                                    <div>
+                                        <div className="pane-header">
+                                            <span className="pane-label">Formatted Transcript ([MM:SS])</span>
+                                            <CopyButton text={ytTranscript} label="Copy Transcript" />
+                                        </div>
+                                        <pre className="code-pane">{ytTranscript || "Transcript will appear here..."}</pre>
+                                    </div>
+
+                                    <div>
+                                        <div className="pane-header">
+                                            <span className="pane-label">Simple Explanation (ASD-STE100)</span>
+                                            <CopyButton text={ytSummary} label="Copy Summary" />
+                                        </div>
+                                        <pre className="code-pane">{ytSummary || 'Click "Explain in Simple Words (STE100)" after loading a video...'}</pre>
+                                    </div>
+                                </div>
+                            </section>
+                        )}
+
+                        {activeTab === "weather" && (
+                            <section className="card">
+                                <div className="card-header">
+                                    <div>
+                                        <h2 className="card-title">Live City Weather (0 LLM Tokens)</h2>
+                                        <p className="card-desc">Direct Open-Meteo geocoding and forecast logged to PostgreSQL.</p>
+                                    </div>
+                                </div>
+
+                                <form className="input-group" onSubmit={handleCheckWeather}>
+                                    <input
+                                        className="text-input"
+                                        type="text"
+                                        value={city}
+                                        onChange={(e) => setCity(e.target.value)}
+                                        placeholder="Enter city name (e.g., Kolkata)..."
+                                    />
+                                    <button className="btn-primary" type="submit" disabled={isBusy}>
+                                        Get Weather
+                                    </button>
+                                    <InlineStopButton isRunning={activeTask === "Weather Lookup"} onStop={interruptCurrentTask} />
+                                </form>
+
+                                <pre className="code-pane">{weatherOutput}</pre>
+                            </section>
+                        )}
+
+                        {activeTab === "logs" && (
+                            <section className="card">
+                                <div className="card-header">
+                                    <div>
+                                        <h2 className="card-title">Project Activity, Token Savings &amp; Audit Logs</h2>
+                                        <p className="card-desc">
+                                            Easy-to-read tables for YouTube, arXiv, Weather, Gemini tokens, and clean app events.
+                                        </p>
+                                    </div>
+                                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                                        <button className="btn-primary" type="button" disabled={isBusy} onClick={handleLoadLogs}>
+                                            Refresh Logs
+                                        </button>
+                                        <InlineStopButton isRunning={activeTask === "Load Logs"} onStop={interruptCurrentTask} />
+                                    </div>
+                                </div>
+
+                                <LogsDashboardView dashboard={dashboardData} />
+                            </section>
+                        )}
+                    </main>
+
+                    {/* Floating Bottom-Right Emergency Stop Dock (Visible Anywhere While Scrolling) */}
+                    {isBusy && (
+                        <div className="floating-stop-dock" role="status" aria-live="polite">
+                            <span className="floating-stop-label">
+                                <span className="dot dot-pulse" style={{ color: "var(--accent-crimson)" }} />
+                                {activeTask} ({elapsedSec}s)
+                            </span>
+                            <button
+                                type="button"
+                                className="btn-stop btn-stop-active"
+                                aria-label="Stop running task immediately (Escape)"
+                                onClick={() => interruptCurrentTask("Stopped via floating Stop dock.")}
+                            >
+                                Stop <span className="kbd-badge">Esc</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById("root"));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
